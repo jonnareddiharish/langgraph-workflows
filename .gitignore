@@ -1,0 +1,25 @@
+# Dependencies and build output
+node_modules/
+dist/
+tmp/
+coverage/
+out-tsc/
+
+# Nx
+.nx/cache/
+.nx/workspace-data/
+
+# Secrets and private data: never commit these
+.env
+.env.*
+!.env.example
+.auth/
+data/
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log

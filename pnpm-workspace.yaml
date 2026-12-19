@@ -1,0 +1,5 @@
+onlyBuiltDependencies:
+  - "@parcel/watcher"
+  - "@swc/core"
+  - mongodb-memory-server
+  - nx

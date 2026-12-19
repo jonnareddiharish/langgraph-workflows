@@ -1,0 +1,21 @@
+# Local services for Phase 1. Start with `pnpm infra:up`, stop with `pnpm infra:down`.
+# Ports are bound to 127.0.0.1 only. Later steps add SearXNG (step 5) and Crawl4AI (step 6).
+name: langgraph-workflows
+
+services:
+  mongodb:
+    image: docker.io/library/mongo:8.0
+    container_name: lgw-mongodb
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  mongodb-data:

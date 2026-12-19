@@ -68,7 +68,7 @@ The NIFTY 500 showed the same pattern. These were strong years for textiles.
 
 ## Stack
 
-**D23. TypeScript on Node.js, with pnpm (18 Dec 2026).** The workflows use LangGraph.js. Node.js 26 is the current LTS line. The web framework was left open here; D29 settled it as NestJS.
+**D23. TypeScript on Node.js, with pnpm (18 Dec 2026).** The workflows use LangGraph.js. The plan first named Node.js 26; D33 changed that to the Node.js already installed on the work PC. The web framework was left open here; D29 settled it as NestJS.
 
 **D24. Podman instead of Docker (18 Dec 2026).** Every container runs with Podman, using full image names, because Podman fails on a short name when it can't ask which registry to use.
 
@@ -96,6 +96,10 @@ The app never stores a site password. Where a site needs a login and allows auto
 **D31. Fetch everything once (18 Dec 2026).** Transcripts, search results, pages, prices and filings are stored when first fetched and reused after that. Reruns are then cheap, sources aren't hit twice, and every stored page backs the quote checks.
 
 **D32. A model router in front of every model call (18 Dec 2026).** Code asks the router for a model by role, and a profile maps each role to a backend and a model. The backends today are LangChain's own integrations (`initChatModel`) and the user's own wrapper (`AgentRouterChatModel`); more can be added without touching workflow code. Every backend returns a LangChain `BaseChatModel`. Why: the user wants to switch wrappers freely, use several side by side, and add new ones later. The wrapper comes over unchanged except for the headers that presented it as OpenAI's Codex CLI, because AgentRouter's service only accepts the coding-agent clients it recognises. Details are in `docs/model-router.md`.
+
+**D33. Build with what the work PC already has (18 Dec 2026).** The user has no admin rights on the PC this is built on. Use the Node.js version installed there, and choose package versions whose `engines` allow it. Install tools only into the user's own folders. Anything that needs admin is a question for the user, not a step in the plan. On 18 December 2026 the PC had Node.js 22.24.0, npm 10.9.9, pnpm 10.33.2 and Podman 5.8.2. Nx is pinned to 23.x because Nx's support table lists Node 22 for it. Details are under "Work PC" in `docs/setup.md`.
+
+**D34. NestJS 11, not 12, while the work PC has Node 22 (18 Dec 2026).** NestJS 12 and `@nestjs/config` 12 are ESM-only. Plain Node 22.24 can load them, but Jest on Node 22 can't (that needs Node 24.9), and Nx's Nest generator refuses to set up Jest for NestJS 12 on Node 22. The user can't upgrade Node (D33), and the standards call for Jest, so the API uses NestJS 11.2 and `@nestjs/config` 4.0, which ship CommonJS. Other packages stay on their latest versions (`nestjs-pino` 5.3 accepts NestJS 11). Move to NestJS 12 once the PC has Node 24.9 or later.
 
 ## Background
 

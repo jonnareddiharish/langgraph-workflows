@@ -37,8 +37,8 @@ The full spec is in `docs/workflows.md`. Read it before you build or change a wo
 ## Stack
 
 - **Workspace:** an Nx monorepo, with the NestJS API in `apps/api` and everything else in `libs/`. The conventions are in `docs/standards.md`, taken from the user's health-review-system repo (D29).
-- **Language:** TypeScript on Node.js 26, the current LTS line.
-- **Package manager:** pnpm, pinned in the `packageManager` field of `package.json`. Don't use npm or yarn.
+- **Language:** TypeScript on Node.js 22.24.0, the version installed on the work PC. The user has no admin rights there, so never plan on a newer Node or on any tool that needs admin; see "Work PC" in `docs/setup.md`.
+- **Package manager:** pnpm 10.33.2 (installed), pinned in the `packageManager` field of `package.json`. Don't use npm or yarn.
 - **Lint and format:** Biome only, configured in `biome.json`. Don't add ESLint or Prettier.
 - **Orchestration:** LangGraph.js (`@langchain/langgraph`), one graph per workflow.
 - **Models:** Ollama in the end, other providers for testing now. See "Models".

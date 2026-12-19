@@ -137,16 +137,24 @@ Tick the boxes as you go. A step is done when its "Pass when" holds.
 
 **Goal:** an empty but complete monorepo that follows `docs/standards.md`.
 
-- [ ] Create the Nx workspace with pnpm (Nx 24 in December 2026).
-- [ ] Set up Biome 2, husky, lint-staged and commitlint as `docs/standards.md` describes.
-- [ ] Generate `apps/api` with the NestJS generator. Add pino logging, the global exception filter, the Joi environment check, the global prefix, the zod pipe and `GET /api/v1/health`.
-- [ ] Create the libraries `libs/shared/types`, `libs/shared/nestjs-utils` and `libs/db`.
-- [ ] Add `infra/compose.yaml` with MongoDB, its port bound to 127.0.0.1, plus the scripts `pnpm infra:up` and `pnpm infra:down`.
-- [ ] Add `.env.example`. Make git ignore `.env`, `.auth/` and `data/`.
-- [ ] Add `pnpm check`: Biome, then typecheck and tests for every project.
-- [ ] Confirm two things before going on: the TypeScript version Nx installs keeps `emitDecoratorMetadata` working for NestJS, and Node 26 loads the ESM-only packages from the CommonJS build.
+- [x] Pin what the work PC has (D33): Node 22.24.0 in `package.json` (`engines.node`) and `.nvmrc`, and `"packageManager": "pnpm@10.33.2"`.
+- [x] Check Podman: the machine starts (`podman machine list`, `podman machine start`), a container runs (`podman run --rm docker.io/library/hello-world`), and `podman compose version` names a provider. If any of these fails, stop and ask the user. On 18 Dec 2026 there was no machine. On 19 Dec `podman machine init` created `podman-machine-default` (WSL, rootless) without admin, hello-world ran, and `podman-compose` (installed with Python 3.12) is the compose provider.
+- [x] Create the Nx workspace with Nx 23 (23.3.3 in December 2026), the newest major that Nx documents as supporting Node 22.
+- [x] Before adding any package, check that its `engines` allow the installed Node (`npm view <package>@<version> engines`). If they don't, pick the newest older major whose `engines` do, and note it in the Phase 1 report. Engines alone are not enough: a package can accept Node 22 and still fail under Jest (D34).
+- [x] Set up Biome 2, husky, lint-staged and commitlint as `docs/standards.md` describes.
+- [x] Generate `apps/api` with the NestJS generator. Add pino logging, the global exception filter, the Joi environment check, the global prefix, the zod pipe and `GET /api/v1/health`.
+- [x] Create the libraries `libs/shared/types`, `libs/shared/nestjs-utils` and `libs/db`.
+- [x] Add `infra/compose.yaml` with MongoDB, its port bound to 127.0.0.1, plus the scripts `pnpm infra:up` and `pnpm infra:down`.
+- [x] Add `.env.example`. Make git ignore `.env`, `.auth/` and `data/`.
+- [x] Add `pnpm check`: Biome, then typecheck and tests for every project.
+- [x] Confirm two things before going on: the TypeScript version Nx installs keeps `emitDecoratorMetadata` working for NestJS, and the ESM-only packages load from the CommonJS build (Node 22.24 can `require()` ES modules). Findings:
+  - TypeScript is pinned to 6.0 (`~6.0.3`). TypeScript 7 is out, but Nx (`^5.8 || ^6`) and ts-jest (`<7`) don't accept it. Decorator metadata works on 6: NestJS injects every service by its constructor type. TypeScript 6 deprecates `moduleResolution: node10`, so every project uses `bundler` with CommonJS output, which also reads each package's `exports`.
+  - Plain Node 22.24 can `require()` ES modules, but Jest on Node 22 cannot (it needs Node 24.9). So any package that tests load must ship a CommonJS build. NestJS 12 and `@nestjs/config` 12 are ESM-only, so we use NestJS 11 and `@nestjs/config` 4 (D34). Every other planned package that declares `type: module` (LangGraph, LangChain, `@langchain/mcp-adapters`, `@langfuse/*`, fast-xml-parser) also ships a `require` build.
+  - The MongoDB driver 7 loads `os` with a dynamic `import()`, which Jest on Node 22 can't run. The handshake then lacks its client metadata, and MongoDB rejects it with "Missing required sub-document 'driver'". `DbModule` passes `runtimeAdapters: { os }` to avoid it.
 
 **Pass when:** `pnpm check` passes; the health route reports MongoDB's status; a bad request gets the standard error shape; logs are pretty in dev and JSON lines otherwise.
+
+**Status, 19 Dec 2026: passed.** `pnpm check` passes (Biome, then typecheck and tests on 4 projects, 22 tests). `pnpm infra:up` starts MongoDB 8.0 on 127.0.0.1:27017, and the health route reports it `up`. Running against the real MongoDB found one bug, now fixed and tested: when MongoDB was down at the API's startup, the driver kept a closed connection, and health reported "Topology is closed" even after MongoDB came back. The health check now calls `client.connect()` first, which replaces a closed connection.
 
 ### Step 1: Trigger, runs and tracing
 

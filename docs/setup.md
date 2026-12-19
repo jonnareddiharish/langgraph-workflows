@@ -2,6 +2,36 @@
 
 Everything except the model runs in Podman on the user's machine. Ollama runs wherever the user installs it, and a test provider needs only its key in `.env`.
 
+## Work PC
+
+The user has no admin rights on the PC this is built on (D33), so nothing in the setup may need admin. Installed on 18 December 2026:
+
+| Tool | Version | Use |
+|---|---|---|
+| Node.js | 22.24.0 | Pinned in `engines.node` and `.nvmrc` |
+| npm | 10.9.9 | Only for one-off commands such as `npm view` |
+| pnpm | 10.33.2 | Pinned as `"packageManager": "pnpm@10.33.2"` |
+| Podman | 5.8.2 | All containers |
+
+- **Packages:** every package planned so far accepts Node 22.24.0 (table below). Before adding any other package, check its `engines` (`npm view <package>@<version> engines`). If they don't fit, use the newest older major that does.
+- **Nx:** use 23.x (23.3.3 in December 2026). Nx's support table lists Node 22.12 and later for 23.x; it had no row for 24.x yet.
+- **Node 22** is in maintenance until its end of life in April 2027. The user should ask IT for a newer version before then.
+- **Podman:** on Windows it runs inside WSL2. Step 0 checks that the Podman machine starts, that a container runs, and that `podman compose` has a provider. Fixing any of these may need admin, so if one fails, ask the user.
+
+Planned packages and the Node they need (all fit 22.24.0):
+
+| Needs at least | Packages (versions checked) |
+|---|---|
+| Node 22.22.1 | lint-staged 17.7 |
+| Node 22.15 | @opentelemetry/sdk-node 0.303 |
+| Node 22.12 | nestjs-pino 5.3, @commitlint/cli 21.3 |
+| Node 22 | yahoo-finance2 4.0, @langfuse/langchain and @langfuse/otel 6.2 |
+| Node 20.19 | mongodb 7.10, mongodb-memory-server 12 |
+| Node 20.16 on the 20 line, or 22.3 | pdf-parse 2.4 |
+| Node 20 | NestJS 11 (not 12, see D34), LangChain 1.x, @langchain/ollama, Playwright and Playwright MCP |
+
+- **ESM-only packages:** Node 22.24 can `require()` an ES module, but Jest on Node 22 cannot (that needs Node 24.9). So a package that the tests load must ship a CommonJS build (a `require` entry in its `exports`). That is why the API uses NestJS 11 and `@nestjs/config` 4, not their ESM-only 12.x (D34).
+
 ## Podman
 
 - On Windows, Podman runs inside a WSL2 machine: run `podman machine init` once, then `podman machine start` after each restart.

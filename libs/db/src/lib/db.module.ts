@@ -11,6 +11,7 @@ import {
 import { Db, MongoClient } from 'mongodb';
 import { DB_MODULE_OPTIONS, MONGO_CLIENT, MONGO_DB } from './db.constants';
 import { DbHealthService } from './db-health.service';
+import { DbIndexesService } from './db-indexes.service';
 
 export interface DbModuleOptions {
   uri: string;
@@ -52,6 +53,9 @@ export class DbModule implements OnApplicationShutdown {
             new MongoClient(opts.uri, {
               appName: 'langgraph-workflows',
               serverSelectionTimeoutMS: opts.serverSelectionTimeoutMS ?? 2000,
+              // Leave out fields that are undefined, instead of storing null: the zod schemas
+              // accept a missing optional field but not a null one.
+              ignoreUndefined: true,
               // The driver loads `os` with a dynamic import() by default. Jest on Node 22 can't run
               // that, and the handshake then lacks its client metadata, which MongoDB rejects.
               runtimeAdapters: { os },
@@ -63,8 +67,9 @@ export class DbModule implements OnApplicationShutdown {
           useFactory: (client: MongoClient, opts: DbModuleOptions): Db => client.db(opts.dbName),
         },
         DbHealthService,
+        DbIndexesService,
       ],
-      exports: [MONGO_CLIENT, MONGO_DB, DbHealthService],
+      exports: [MONGO_CLIENT, MONGO_DB, DbHealthService, DbIndexesService],
     };
   }
 

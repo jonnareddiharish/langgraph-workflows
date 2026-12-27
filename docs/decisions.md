@@ -101,6 +101,8 @@ The app never stores a site password. Where a site needs a login and allows auto
 
 **D34. NestJS 11, not 12, while the work PC has Node 22 (18 Dec 2026).** NestJS 12 and `@nestjs/config` 12 are ESM-only. Plain Node 22.24 can load them, but Jest on Node 22 can't (that needs Node 24.9), and Nx's Nest generator refuses to set up Jest for NestJS 12 on Node 22. The user can't upgrade Node (D33), and the standards call for Jest, so the API uses NestJS 11.2 and `@nestjs/config` 4.0, which ship CommonJS. Other packages stay on their latest versions (`nestjs-pino` 5.3 accepts NestJS 11). Move to NestJS 12 once the PC has Node 24.9 or later.
 
+**D35. A trimmed copy of Langfuse's compose file, set up without the UI (19 Dec 2026).** Langfuse runs from `infra/langfuse/compose.yaml`, adapted from Langfuse's own `docker-compose.yml`. Three changes. First, the AI gateway is left out, because no model call goes through Langfuse. Second, only the web UI (3000) and MinIO (9090) are published, and only on 127.0.0.1; this keeps Postgres, Redis and ClickHouse off ports that the user's other projects use. Third, every secret comes from a git-ignored `infra/langfuse/.env`, and `LANGFUSE_INIT_*` creates the project, its API keys and one login on first start. Why: the upstream file publishes ports on all interfaces and carries placeholder secrets, and keys made by hand in the UI are one more manual step. Tracing uses `NodeTracerProvider` from `@opentelemetry/sdk-trace-node` 2.x, which is deprecated, and not `@opentelemetry/sdk-node`. The current `sdk-node` needs `@opentelemetry/api` 1.10, outside `@langfuse/otel`'s peer ranges. Revisit when `@langfuse/otel` widens them.
+
 ## Background
 
 Earlier research, private to the user (open these in Claude):

@@ -1,8 +1,9 @@
 import { DB_MODULE_OPTIONS, DbModuleOptions } from '@lgw/db';
+import { startTestMongo } from '@lgw/db/testing';
 import { errorResponseSchema, healthResponseSchema } from '@lgw/shared/types';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import type { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
 import { AppModule } from '../../app.module';
 import { configureApp } from '../../app.setup';
@@ -24,7 +25,7 @@ describe('GET /api/v1/health', () => {
   let mongo: MongoMemoryServer;
 
   beforeAll(async () => {
-    mongo = await MongoMemoryServer.create();
+    mongo = await startTestMongo();
   });
 
   afterAll(() => mongo.stop());

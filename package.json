@@ -16,7 +16,10 @@
     "test": "nx run-many -t test",
     "check": "biome check . && nx run-many -t typecheck test",
     "infra:up": "podman compose -f infra/compose.yaml up -d",
-    "infra:down": "podman compose -f infra/compose.yaml down"
+    "infra:down": "podman compose -f infra/compose.yaml down",
+    "langfuse:env": "node scripts/langfuse-env.cjs",
+    "langfuse:up": "podman compose --env-file infra/langfuse/.env -f infra/langfuse/compose.yaml up -d",
+    "langfuse:down": "podman compose --env-file infra/langfuse/.env -f infra/langfuse/compose.yaml down"
   },
   "lint-staged": {
     "*": "biome check --write --no-errors-on-unmatched --files-ignore-unknown=true"
@@ -57,10 +60,21 @@
     "webpack-dev-server": "^5.2.1"
   },
   "dependencies": {
+    "@langchain/core": "^1.5.6",
+    "@langchain/langgraph": "^1.8.1",
+    "@langfuse/langchain": "^6.2.0",
+    "@langfuse/otel": "^6.2.0",
+    "@langfuse/tracing": "^6.2.0",
     "@nestjs/common": "^11.2.14",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.2.14",
     "@nestjs/platform-express": "^11.2.14",
+    "@opentelemetry/api": "~1.9.1",
+    "@opentelemetry/core": "^2.12.2",
+    "@opentelemetry/exporter-trace-otlp-http": "~0.223.3",
+    "@opentelemetry/otlp-exporter-base": "~0.223.3",
+    "@opentelemetry/sdk-trace-base": "^2.12.0",
+    "@opentelemetry/sdk-trace-node": "^2.12.0",
     "joi": "^18.3.2",
     "mongodb": "^7.10.1",
     "nestjs-pino": "^5.3.2",

@@ -160,13 +160,20 @@ Tick the boxes as you go. A step is done when its "Pass when" holds.
 
 **Goal:** `POST /api/v1/runs` starts a run of workflow 1, still empty, and you can follow it.
 
-- [ ] `apps/api/src/runs`: the two run routes in "API". Accept watch, youtu.be and shorts URLs, and extract the video ID.
-- [ ] `libs/workflows/idea`: the LangGraph graph with every node as a stub that only logs, plus `stopAfter`.
-- [ ] Run the graph in the API process, one run at a time. At startup, mark runs left `running` as `interrupted`.
-- [ ] `libs/ai`: Langfuse tracing. Start OpenTelemetry with `LangfuseSpanProcessor`, use one `CallbackHandler` per run, and flush when the run ends. Run Langfuse from its own compose file with `podman compose`.
-- [ ] Before installing, check the OpenTelemetry versions against `@langfuse/otel`'s peer ranges. In December 2026 its exporter peers stopped below 0.300, while `@opentelemetry/sdk-node` was at 0.303.
+- [x] `apps/api/src/runs`: the two run routes in "API". Accept watch, youtu.be and shorts URLs, and extract the video ID.
+- [x] `libs/workflows/idea`: the LangGraph graph with every node as a stub that only logs, plus `stopAfter`.
+- [x] Run the graph in the API process, one run at a time. At startup, mark runs left `running` as `interrupted`.
+- [x] `libs/ai`: Langfuse tracing. Start OpenTelemetry with `LangfuseSpanProcessor`, use one `CallbackHandler` per run, and flush when the run ends. Run Langfuse from its own compose file with `podman compose`.
+- [x] Before installing, check the OpenTelemetry versions against `@langfuse/otel`'s peer ranges. In December 2026 its exporter peers stopped below 0.300, while `@opentelemetry/sdk-node` was at 0.303. Findings:
+  - `@opentelemetry/sdk-node` 0.303 needs `@opentelemetry/api` 1.10, outside Langfuse's peer ranges. Tracing therefore registers a `NodeTracerProvider` from `@opentelemetry/sdk-trace-node` 2.12 (deprecated, but inside the ranges) with `LangfuseSpanProcessor` (D35).
+  - The graph step is named `split-ideas`, not `ideas`, because a LangGraph node can't share its name with a state key. `stopAfter` still takes `ideas`.
+  - Langfuse runs from `infra/langfuse/compose.yaml`, a trimmed copy of its own file (D35): `pnpm langfuse:up`. Its images are about 3 GB, not 1 GB.
+  - Langfuse v4 (4.101) has removed the public `GET /api/public/traces` routes. To read a trace from code, use `GET /api/public/v2/observations?traceId=...`.
+  - With both Langfuse keys empty, the API runs with tracing off and logs a warning at startup. Tests always run that way.
 
 **Pass when:** `POST` answers `202` in under a second; `GET` shows each stub step with its times; a second `POST` for the same video while it runs gets `409 RUN_IN_PROGRESS`; the run appears as one trace in Langfuse.
+
+**Status, 19 Dec 2026: passed.** `pnpm check` passes. Against the real MongoDB and Langfuse 4.101: `POST` answered `202` in 299 ms (the first request after startup); `GET` showed all five stub steps with their start, end and duration, status `awaiting-call`, and the trace ID; a second `POST` for the same video right after the first got `409 RUN_IN_PROGRESS`; and the run is one trace in Langfuse, `workflow-1-idea`, with a single root and a span for each step. A run with `stopAfter: "ideas"` ended `stopped` after two steps, also as one trace. Found and fixed on the way: null trace metadata made the Langfuse SDK log a warning for every span.
 
 ### Step 2: Transcript (C1)
 
@@ -320,5 +327,5 @@ Tick the boxes as you go. A step is done when its "Pass when" holds.
 - Telugu captions may be missing, or auto-generated and rough, and then quotes fail the check.
 - A small local model may handle Telugu poorly. The test provider is the baseline until the GPU machine is ready.
 - Sources may rate-limit or block (YouTube, Yahoo, search engines). The defence is the cache (D31) and a low request rate, never a workaround.
-- Crawl4AI, Playwright and the seven Langfuse containers together need a lot of memory. Start only what a step needs.
+- Crawl4AI, Playwright and the six Langfuse containers together need a lot of memory. Start only what a step needs.
 - Podman on Windows runs inside a WSL2 machine, so volume paths (SearXNG's settings, saved sessions) need care.

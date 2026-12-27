@@ -21,8 +21,11 @@
     "skipDefaultLibCheck": true,
     "paths": {
       "@lgw/db": ["./libs/db/src/index.ts"],
+      "@lgw/db/testing": ["./libs/db/src/testing.ts"],
       "@lgw/shared/nestjs-utils": ["./libs/shared/nestjs-utils/src/index.ts"],
-      "@lgw/shared/types": ["./libs/shared/types/src/index.ts"]
+      "@lgw/shared/types": ["./libs/shared/types/src/index.ts"],
+      "@lgw/workflows/idea": ["./libs/workflows/idea/src/index.ts"],
+      "@lgw/ai": ["./libs/ai/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp", "dist"]

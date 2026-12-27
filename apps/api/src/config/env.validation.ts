@@ -7,6 +7,10 @@ export interface Env {
   LOG_LEVEL: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
   MONGODB_URI: string;
   MONGODB_DB: string;
+  /** Langfuse keys: secrets, so no defaults. Without both, tracing is off. */
+  LANGFUSE_PUBLIC_KEY?: string;
+  LANGFUSE_SECRET_KEY?: string;
+  LANGFUSE_BASE_URL: string;
 }
 
 /** An empty value (`NAME=` in .env) counts as unset, so the default applies. */
@@ -24,7 +28,17 @@ export const envValidationSchema = Joi.object<Env, true>({
     .uri({ scheme: ['mongodb', 'mongodb+srv'] })
     .required(),
   MONGODB_DB: Joi.string().empty('').default('langgraph-workflows'),
-});
+  LANGFUSE_PUBLIC_KEY: Joi.string()
+    .pattern(/^pk-lf-/)
+    .empty(''),
+  LANGFUSE_SECRET_KEY: Joi.string()
+    .pattern(/^sk-lf-/)
+    .empty(''),
+  LANGFUSE_BASE_URL: Joi.string()
+    .uri({ scheme: ['http', 'https'] })
+    .empty('')
+    .default('http://localhost:3000'),
+}).and('LANGFUSE_PUBLIC_KEY', 'LANGFUSE_SECRET_KEY');
 
 /**
  * For `ConfigModule.forRoot({ validate })`. Reports every bad variable at once,

@@ -52,9 +52,9 @@ The NIFTY 500 showed the same pattern. These were strong years for textiles.
 
 ## Building blocks
 
-**D19. Transcripts come from the `mcp/youtube-transcript` image, run with Podman (changed 18 Dec 2026).** It sits behind one transcript module in this repo, so it can later move into the separate `video-context` service, which will also serve a planned health-review app. YouTube's terms restrict automated access, so pull more than a handful of videos only after the channel agrees.
+**D19. Transcripts come from the `mcp/youtube-transcript` image, run in a container (changed 18 Dec 2026).** It sits behind one transcript module in this repo, so it can later move into the separate `video-context` service, which will also serve a planned health-review app. YouTube's terms restrict automated access, so pull more than a handful of videos only after the channel agrees.
 
-**D20. Web research uses SearXNG and Crawl4AI, both self-hosted.** They run as Podman containers, and the code calls them over HTTP (18 Dec 2026).
+**D20. Web research uses SearXNG and Crawl4AI, both self-hosted.** They run as containers, and the code calls them over HTTP (18 Dec 2026).
 
 **D21. Workflow 2 can borrow from TradingAgents.** It's an open-source LangGraph project with business, news and chart analysts and a risk team, and it takes NSE tickers and local models. It's written in Python, so borrow its design, not its code (18 Dec 2026).
 
@@ -68,13 +68,13 @@ The NIFTY 500 showed the same pattern. These were strong years for textiles.
 
 ## Stack
 
-**D23. TypeScript on Node.js, with pnpm (18 Dec 2026).** The workflows use LangGraph.js. The plan first named Node.js 26; D33 changed that to the Node.js already installed on the work PC. The web framework was left open here; D29 settled it as NestJS.
+**D23. TypeScript on Node.js, with pnpm (18 Dec 2026).** The workflows use LangGraph.js. The plan first named Node.js 26; D33 changed that to the Node.js already installed on the work PC, and D36 brought back 26. The web framework was left open here; D29 settled it as NestJS.
 
-**D24. Podman instead of Docker (18 Dec 2026).** Every container runs with Podman, using full image names, because Podman fails on a short name when it can't ask which registry to use.
+**D24. Docker or Podman, whichever the machine has (18 Dec 2026, changed 27 Dec 2026).** The compose files run on both. `CONTAINER_CLI` (`docker` or `podman`) picks one; without it, `scripts/compose.cjs` uses the first that works. Code that starts a container reads the same setting. Always use full image names, because Podman fails on a short name when it can't ask which registry to use. Why: work moved from a Windows PC with Podman to a Mac with OrbStack, and the project must not depend on one operating system. Until 27 December this said Podman only.
 
 **D25. The model is a setting (18 Dec 2026).** All model calls go through one factory that reads the provider and model from `.env`; LangChain's `initChatModel` covers Ollama and the common hosted providers. Workflow code uses only what all providers share. Why: the user tests with other providers now (D2), and moving to Ollama must be a config change. The factory became the model router of D32.
 
-**D26. Langfuse for tracing and evaluations, self-hosted (18 Dec 2026).** Every run is traced. Worked examples become Langfuse datasets, and experiments compare providers and models on them. It runs on the user's machine with Podman, from Langfuse's Docker Compose file.
+**D26. Langfuse for tracing and evaluations, self-hosted (18 Dec 2026).** Every run is traced. Worked examples become Langfuse datasets, and experiments compare providers and models on them. It runs on the user's machine in containers, from Langfuse's Docker Compose file.
 
 **D27. Biome for lint and format (18 Dec 2026).** No ESLint or Prettier.
 
@@ -97,11 +97,13 @@ The app never stores a site password. Where a site needs a login and allows auto
 
 **D32. A model router in front of every model call (18 Dec 2026).** Code asks the router for a model by role, and a profile maps each role to a backend and a model. The backends today are LangChain's own integrations (`initChatModel`) and the user's own wrapper (`AgentRouterChatModel`); more can be added without touching workflow code. Every backend returns a LangChain `BaseChatModel`. Why: the user wants to switch wrappers freely, use several side by side, and add new ones later. The wrapper comes over unchanged except for the headers that presented it as OpenAI's Codex CLI, because AgentRouter's service only accepts the coding-agent clients it recognises. Details are in `docs/model-router.md`.
 
-**D33. Build with what the work PC already has (18 Dec 2026).** The user has no admin rights on the PC this is built on. Use the Node.js version installed there, and choose package versions whose `engines` allow it. Install tools only into the user's own folders. Anything that needs admin is a question for the user, not a step in the plan. On 18 December 2026 the PC had Node.js 22.24.0, npm 10.9.9, pnpm 10.33.2 and Podman 5.8.2. Nx is pinned to 23.x because Nx's support table lists Node 22 for it. Details are under "Work PC" in `docs/setup.md`.
+**D33. Build with what the work PC already has (18 Dec 2026).** The user has no admin rights on the PC this is built on. Use the Node.js version installed there, and choose package versions whose `engines` allow it. Install tools only into the user's own folders. Anything that needs admin is a question for the user, not a step in the plan. On 18 December 2026 the PC had Node.js 22.24.0, npm 10.9.9, pnpm 10.33.2 and Podman 5.8.2. Nx is pinned to 23.x because Nx's support table lists Node 22 for it. Details are under "Work PC" in `docs/setup.md`. **Replaced by D36 on 27 Dec 2026**, when work moved to the user's Mac.
 
-**D34. NestJS 11, not 12, while the work PC has Node 22 (18 Dec 2026).** NestJS 12 and `@nestjs/config` 12 are ESM-only. Plain Node 22.24 can load them, but Jest on Node 22 can't (that needs Node 24.9), and Nx's Nest generator refuses to set up Jest for NestJS 12 on Node 22. The user can't upgrade Node (D33), and the standards call for Jest, so the API uses NestJS 11.2 and `@nestjs/config` 4.0, which ship CommonJS. Other packages stay on their latest versions (`nestjs-pino` 5.3 accepts NestJS 11). Move to NestJS 12 once the PC has Node 24.9 or later.
+**D34. NestJS 11, not 12, while the work PC has Node 22 (18 Dec 2026).** NestJS 12 and `@nestjs/config` 12 are ESM-only. Plain Node 22.24 can load them, but Jest on Node 22 can't (that needs Node 24.9), and Nx's Nest generator refuses to set up Jest for NestJS 12 on Node 22. The user can't upgrade Node (D33), and the standards call for Jest, so the API uses NestJS 11.2 and `@nestjs/config` 4.0, which ship CommonJS. Other packages stay on their latest versions (`nestjs-pino` 5.3 accepts NestJS 11). Move to NestJS 12 once the PC has Node 24.9 or later. **Replaced by D36 on 27 Dec 2026.**
 
 **D35. A trimmed copy of Langfuse's compose file, set up without the UI (19 Dec 2026).** Langfuse runs from `infra/langfuse/compose.yaml`, adapted from Langfuse's own `docker-compose.yml`. Three changes. First, the AI gateway is left out, because no model call goes through Langfuse. Second, only the web UI (3000) and MinIO (9090) are published, and only on 127.0.0.1; this keeps Postgres, Redis and ClickHouse off ports that the user's other projects use. Third, every secret comes from a git-ignored `infra/langfuse/.env`, and `LANGFUSE_INIT_*` creates the project, its API keys and one login on first start. Why: the upstream file publishes ports on all interfaces and carries placeholder secrets, and keys made by hand in the UI are one more manual step. Tracing uses `NodeTracerProvider` from `@opentelemetry/sdk-trace-node` 2.x, which is deprecated, and not `@opentelemetry/sdk-node`. The current `sdk-node` needs `@opentelemetry/api` 1.10, outside `@langfuse/otel`'s peer ranges. Revisit when `@langfuse/otel` widens them.
+
+**D36. Latest stable versions on the Mac, with TypeScript 6 (27 Dec 2026).** Work moved from the work PC to the user's Mac (M1 Max, admin rights), so the limits of D33 and D34 no longer apply. The project uses Node.js 26.15.1 (LTS until April 2029), pnpm 12, Nx 24, NestJS 12 and the MongoDB driver 8. TypeScript stays on 6.0: Nx 24's packages accept only 5.9 or 6, and ts-jest needs a version below 7. Running 7 next to 6 worked in a trial, but the user chose one version to keep the setup simple. Move to 7 when Nx and ts-jest accept it; the trial's type check with 7.1.2 found no errors. Jest runs with `--experimental-vm-modules`, set in `nx.json`, because NestJS 12 ships only ES modules. The work PC, with Node 22, can no longer run this branch.
 
 ## Background
 

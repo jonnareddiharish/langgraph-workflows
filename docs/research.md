@@ -54,12 +54,12 @@ Langfuse, self-hosted (D26).
 
 | Need | Source | Notes |
 |---|---|---|
-| Search | SearXNG | Self-hosted in Podman, JSON API (`docs/setup.md`) |
-| Read pages | Crawl4AI | Self-hosted in Podman, REST API on port 11235 |
+| Search | SearXNG | Self-hosted in a container, JSON API (`docs/setup.md`) |
+| Read pages | Crawl4AI | Self-hosted in a container, REST API on port 11235 |
 | Daily prices | Yahoo Finance symbols, such as `KPRMILL.NS`, and `^CRSLDX` for the NIFTY 500 | Candidate library: `yahoo-finance2` (unofficial, MIT). Check it before relying on it |
 | Results, concalls, shareholding, announcements | NSE's RSS feeds: announcements, financial results, board meetings, shareholding patterns | NSE's website terms forbid automated data collection, so no NSE API libraries or scraping (D30) |
 | 10+ years of financials | Screener.in | Excel files exported by hand, then imported. Its terms allow only personal viewing, so no automated login or scraping (D30) |
-| Last resort | A browser (Playwright MCP in Podman) | Only when nothing else has the answer, and only on allowlisted sites |
+| Last resort | A browser (Playwright MCP in a container) | Only when nothing else has the answer, and only on allowlisted sites |
 
 ## Traps already found
 

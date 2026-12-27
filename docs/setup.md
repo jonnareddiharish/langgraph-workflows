@@ -1,40 +1,48 @@
 # Local setup
 
-Everything except the model runs in Podman on the user's machine. Ollama runs wherever the user installs it, and a test provider needs only its key in `.env`.
+Everything except the model runs in containers on the user's machine. Ollama runs wherever the user installs it, and a test provider needs only its key in `.env`.
 
-## Work PC
+## Tools
 
-The user has no admin rights on the PC this is built on (D33), so nothing in the setup may need admin. Installed on 18 December 2026:
+The same on macOS and Windows:
 
-| Tool | Version | Use |
+| Tool | Version | Notes |
 |---|---|---|
-| Node.js | 22.24.0 | Pinned in `engines.node` and `.nvmrc` |
-| npm | 10.9.9 | Only for one-off commands such as `npm view` |
-| pnpm | 10.33.2 | Pinned as `"packageManager": "pnpm@10.33.2"` |
-| Podman | 5.8.2 | All containers |
+| Node.js | 26.15.1 | Pinned in `engines.node` and `.nvmrc`. Install it with fnm, which reads `.nvmrc` |
+| pnpm | 12.31.0 | Pinned in `packageManager`. Install it with `npm install -g pnpm@12.31.0`; Node no longer includes Corepack |
+| Docker or Podman | any recent version | With a working `docker compose` or `podman compose` |
 
-- **Packages:** every package planned so far accepts Node 22.24.0 (table below). Before adding any other package, check its `engines` (`npm view <package>@<version> engines`). If they don't fit, use the newest older major that does.
-- **Nx:** use 23.x (23.3.3 in December 2026). Nx's support table lists Node 22.12 and later for 23.x; it had no row for 24.x yet.
-- **Node 22** is in maintenance until its end of life in April 2027. The user should ask IT for a newer version before then.
-- **Podman:** on Windows it runs inside WSL2. Step 0 checks that the Podman machine starts, that a container runs, and that `podman compose` has a provider. Fixing any of these may need admin, so if one fails, ask the user.
+On a Mac:
 
-Planned packages and the Node they need (all fit 22.24.0):
+1. `brew install fnm`, add `eval "$(fnm env --use-on-cd --shell zsh)"` to `~/.zshrc`, and open a new terminal.
+2. In the repo: `fnm install`, then `npm install -g pnpm@12.31.0`.
+3. Install OrbStack (`brew install orbstack`) and open it once.
 
-| Needs at least | Packages (versions checked) |
-|---|---|
-| Node 22.22.1 | lint-staged 17.7 |
-| Node 22.15 | @opentelemetry/sdk-node 0.303 |
-| Node 22.12 | nestjs-pino 5.3, @commitlint/cli 21.3 |
-| Node 22 | yahoo-finance2 4.0, @langfuse/langchain and @langfuse/otel 6.2 |
-| Node 20.19 | mongodb 7.10, mongodb-memory-server 12 |
-| Node 20.16 on the 20 line, or 22.3 | pdf-parse 2.4 |
-| Node 20 | NestJS 11 (not 12, see D34), LangChain 1.x, @langchain/ollama, Playwright and Playwright MCP |
+On Windows:
 
-- **ESM-only packages:** Node 22.24 can `require()` an ES module, but Jest on Node 22 cannot (that needs Node 24.9). So a package that the tests load must ship a CommonJS build (a `require` entry in its `exports`). That is why the API uses NestJS 11 and `@nestjs/config` 4, not their ESM-only 12.x (D34).
+1. `winget install Schniz.fnm`, add `fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression` to the PowerShell profile, and open a new terminal.
+2. In the repo: `fnm install`, then `npm install -g pnpm@12.31.0`.
+3. Install Docker Desktop or Podman. Both run inside WSL2.
 
-## Podman
+Then, on either one:
 
-- On Windows, Podman runs inside a WSL2 machine: run `podman machine init` once, then `podman machine start` after each restart.
+1. `pnpm install`
+2. Copy `.env.example` to `.env` and set `MONGODB_URI=mongodb://127.0.0.1:27017`.
+3. `pnpm infra:up`
+4. `pnpm langfuse:env` once, then `pnpm langfuse:up`.
+5. `pnpm check`, then `pnpm dev`.
+
+The setup was last run on a Mac (27 Dec 2026). These versions have not been tried on Windows yet.
+
+- **Before adding a package:** check that its `engines` accept Node 26 (`npm view <package>@<version> engines`).
+- **TypeScript stays on 6.0** until Nx and ts-jest accept 7 (D36).
+- **ESM-only packages**, such as NestJS 12, load in Jest only with `--experimental-vm-modules`. `nx.json` sets it for every `test` target. To run Jest without Nx, set `NODE_OPTIONS=--experimental-vm-modules` yourself.
+- **Install scripts:** pnpm 12 fails the install when a package has an install script that nobody has allowed or refused. Decide each one under `allowBuilds` in `pnpm-workspace.yaml`.
+
+## Containers
+
+- `CONTAINER_CLI` (`docker` or `podman`) in `.env` picks the tool. Left empty, `pnpm infra:up` and `pnpm langfuse:up` use the first one that works, Docker first.
+- With Podman on Windows or a Mac, run `podman machine init` once, then `podman machine start` after each restart.
 - Always use full image names (`docker.io/...`). With a short name, Podman asks which registry to use. When there is no terminal to ask in, as when the workflows start a container, it fails with "short-name resolution enforced but cannot prompt without a TTY".
 - Publish ports on 127.0.0.1 only (for example `-p 127.0.0.1:11235:11235`), so no service is open to the rest of the network.
 - Pin image versions once something works, instead of `latest`.
@@ -43,11 +51,11 @@ Planned packages and the Node they need (all fit 22.24.0):
 
 | Service | Image | How the code reaches it | Notes |
 |---|---|---|---|
-| Transcripts | `docker.io/mcp/youtube-transcript` | MCP over stdio. The code starts it for each run with `podman run -i --rm` | Pull it once by hand first, so a run doesn't wait for the download |
+| Transcripts | `docker.io/mcp/youtube-transcript` | MCP over stdio. The code starts it for each run with `docker run -i --rm` (or `podman`) | Pull it once by hand first, so a run doesn't wait for the download |
 | Search | `docker.io/searxng/searxng` | HTTP: `GET /search?q=...&format=json` | Add `json` to `search.formats` in its `settings.yml`, or JSON requests get 403 Forbidden |
 | Read pages | `docker.io/unclecode/crawl4ai` | HTTP on port 11235, for example `POST /md` with a URL | Run it with `--shm-size=1g` for its browser. Its Python library can't be used from TypeScript |
 | Tracing and evaluations | `infra/langfuse/compose.yaml`, adapted from Langfuse's own `docker-compose.yml` | Web UI and API at `http://localhost:3000` | Six containers (web, worker, ClickHouse, MinIO, Redis, Postgres). We leave out Langfuse's AI gateway, which we don't use (D35). About 3 GB of images (Langfuse 4.101, December 2026). Only ports 3000 and 9090 are published, both on 127.0.0.1. `podman compose` needs docker-compose or podman-compose installed |
-| Browser | `mcr.microsoft.com/playwright/mcp` | MCP over stdio. The code starts it when needed with `podman run -i --rm --init` | Headless Chromium only. Saved sessions in `.auth/` are mounted read-only and are off by default (D30) |
+| Browser | `mcr.microsoft.com/playwright/mcp` | MCP over stdio. The code starts it when needed with `docker run -i --rm --init` (or `podman`) | Headless Chromium only. Saved sessions in `.auth/` are mounted read-only and are off by default (D30) |
 | Storage | `docker.io/library/mongo` | The native MongoDB driver | No Mongoose (D29) |
 | Models | Ollama | HTTP on port 11434 | Or a test provider, chosen in `.env` |
 
@@ -64,4 +72,5 @@ Only the names belong in the repo, in `.env.example`. The values stay in `.env`,
 - `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` (`http://localhost:3000` for the self-hosted Langfuse). The keys are the `LANGFUSE_INIT_PROJECT_*` values from `infra/langfuse/.env`. With both keys empty, the API runs without tracing.
 - `CRAWL4AI_API_TOKEN`, shared by Crawl4AI and the code.
 - The URLs of SearXNG, Crawl4AI, MongoDB and Ollama.
+- `CONTAINER_CLI`, which picks Docker or Podman (see "Containers").
 - `PROBES_ENABLED`, which turns the probe routes on (Phase 1 only).

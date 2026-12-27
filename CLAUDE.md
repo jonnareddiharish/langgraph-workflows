@@ -37,15 +37,15 @@ The full spec is in `docs/workflows.md`. Read it before you build or change a wo
 ## Stack
 
 - **Workspace:** an Nx monorepo, with the NestJS API in `apps/api` and everything else in `libs/`. The conventions are in `docs/standards.md`, taken from the user's health-review-system repo (D29).
-- **Language:** TypeScript on Node.js 22.24.0, the version installed on the work PC. The user has no admin rights there, so never plan on a newer Node or on any tool that needs admin; see "Work PC" in `docs/setup.md`.
-- **Package manager:** pnpm 10.33.2 (installed), pinned in the `packageManager` field of `package.json`. Don't use npm or yarn.
+- **Language:** TypeScript 6.0 on Node.js 26.15.1 (LTS). Stay on TypeScript 6 until Nx accepts 7 (D36). The code must run on macOS and Windows alike: no shell-only syntax in `package.json` scripts, and no paths or commands tied to one system.
+- **Package manager:** pnpm 12.31.0, pinned in the `packageManager` field of `package.json`, with its settings in `pnpm-workspace.yaml`. Don't use npm or yarn in the repo.
 - **Lint and format:** Biome only, configured in `biome.json`. Don't add ESLint or Prettier.
 - **Orchestration:** LangGraph.js (`@langchain/langgraph`), one graph per workflow.
 - **Models:** Ollama in the end, other providers for testing now. See "Models".
-- **Tracing and evaluations:** Langfuse, self-hosted with Podman. See "Langfuse".
-- **Containers:** Podman, not Docker. Always use full image names, such as `docker.io/mcp/youtube-transcript`.
-- **Transcripts:** the `mcp/youtube-transcript` image, an MCP server over stdio that the code starts with Podman. Keep it behind one transcript module, so it can later move into the separate `video-context` service. See "Getting transcripts" in `docs/workflows.md`.
-- **Web research:** SearXNG to search and Crawl4AI to read pages, both Podman containers called over HTTP. A browser (Playwright MCP in Podman) only as a last resort.
+- **Tracing and evaluations:** Langfuse, self-hosted in containers. See "Langfuse".
+- **Containers:** Docker (OrbStack on the user's Mac) or Podman, chosen by `CONTAINER_CLI` (D24). Never hard-code either one. Always use full image names, such as `docker.io/mcp/youtube-transcript`.
+- **Transcripts:** the `mcp/youtube-transcript` image, an MCP server over stdio that the code starts with the container CLI. Keep it behind one transcript module, so it can later move into the separate `video-context` service. See "Getting transcripts" in `docs/workflows.md`.
+- **Web research:** SearXNG to search and Crawl4AI to read pages, both containers called over HTTP. A browser (Playwright MCP in a container) only as a last resort.
 - **Company data:** NSE's RSS feeds, and Screener Excel files that the user exports by hand. Never scrape NSE or Screener (D30).
 - **Storage:** MongoDB with the native driver, not Mongoose. The data shapes are zod schemas with defaults, in `libs/shared/types`.
 

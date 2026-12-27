@@ -122,9 +122,9 @@ Suggested statuses:
 
 ## Getting transcripts
 
-The tool is the `mcp/youtube-transcript` image, an MCP server over stdio, run with Podman (D19, D24). Setup is in `docs/setup.md`.
+The tool is the `mcp/youtube-transcript` image, an MCP server over stdio, run in a container (D19, D24). Setup is in `docs/setup.md`.
 
-- Start it through `@langchain/mcp-adapters` (`MultiServerMCPClient` with the stdio transport), with the command `podman` and the arguments `run -i --rm docker.io/mcp/youtube-transcript`. Use one client per run and close it at the end; the container exits with it, and `--rm` removes it.
+- Start it through `@langchain/mcp-adapters` (`MultiServerMCPClient` with the stdio transport), with the command from `CONTAINER_CLI` (`docker` or `podman`) and the arguments `run -i --rm docker.io/mcp/youtube-transcript`. Use one client per run and close it at the end; the container exits with it, and `--rm` removes it.
 - Call its tools from code, never through a model's tool call, so the language and the paging are always right:
   1. `get_available_languages`, to confirm the video has Telugu captions. If it has none, stop and tell the user. Never fall back to another language.
   2. `get_timed_transcript` with `lang: "te"`, for the segments and their start times. The transcript tools use English when `lang` is left out.

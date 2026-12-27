@@ -1,5 +1,11 @@
-onlyBuiltDependencies:
-  - "@parcel/watcher"
-  - "@swc/core"
-  - mongodb-memory-server
-  - nx
+# pnpm 12 reads its settings from this file.
+autoInstallPeers: true
+strictPeerDependencies: false
+engineStrict: true
+
+# Packages that may run install scripts.
+allowBuilds:
+  "@parcel/watcher": true
+  "@swc/core": true
+  mongodb-memory-server: true
+  nx: true

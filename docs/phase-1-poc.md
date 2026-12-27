@@ -16,15 +16,15 @@ Each capability gets its own step, in the order below, and passes its check befo
 
 | ID | Capability | Built with | Step |
 |---|---|---|---|
-| C1 | Transcript from a YouTube URL | `mcp/youtube-transcript` in Podman | 2 |
+| C1 | Transcript from a YouTube URL | `mcp/youtube-transcript` in a container | 2 |
 | C2 | Model router: any backend and model behind one interface | `ModelRouter`, with LangChain's integrations and the user's wrapper as backends | 3 |
 | C3 | Split a transcript into ideas, with proven quotes | C1 and C2 | 4 |
-| C4 | Web search, and a quick check per idea | SearXNG in Podman | 5 |
-| C5 | Read pages and check quotes | Crawl4AI in Podman | 6 |
+| C4 | Web search, and a quick check per idea | SearXNG in a container | 5 |
+| C5 | Read pages and check quotes | Crawl4AI in a container | 6 |
 | C6 | Prices, and returns against the NIFTY 500 | yahoo-finance2, cached | 7 |
 | C7 | Company filings | NSE RSS feeds | 8 |
 | C8 | Company financials | Screener Excel exports, imported | 9 |
-| C9 | Browser, as the last resort | Playwright MCP in Podman | 10 |
+| C9 | Browser, as the last resort | Playwright MCP in a container | 10 |
 | C10 | Research: the five questions, with evidence | an agent with C4 to C9 as tools | 11 |
 | C11 | Save opportunities and record the user's call | MongoDB and the API | 12 |
 | C12 | Evaluation | Langfuse datasets and experiments | 13 |
@@ -58,7 +58,7 @@ langgraph-workflows/
 │   └── api/                      NestJS API; runs workflow 1 in-process in Phase 1
 ├── libs/
 │   ├── shared/types/             zod schemas and the types inferred from them
-│   ├── shared/nestjs-utils/      error filter, logging, resilient HTTP, Podman MCP helper
+│   ├── shared/nestjs-utils/      error filter, logging, resilient HTTP, container MCP helper
 │   ├── db/                       MongoDB client, collections, indexes
 │   ├── ai/                       model router and its backends, structured output, Langfuse
 │   ├── capabilities/
@@ -135,6 +135,8 @@ Tick the boxes as you go. A step is done when its "Pass when" holds.
 
 ### Step 0: Workspace and API skeleton
 
+**Upgraded on 27 Dec 2026 (D36).** The boxes and findings below record the first build on the work PC. The versions now are Node 26.15.1, pnpm 12, Nx 24, NestJS 12, the MongoDB driver 8 and TypeScript 6.0, and `runtimeAdapters` is gone from `DbModule`. NestJS 12 raises its own 404 only under the global prefix, so `configureApp` rejects every other path to keep the standard error shape.
+
 **Goal:** an empty but complete monorepo that follows `docs/standards.md`.
 
 - [x] Pin what the work PC has (D33): Node 22.24.0 in `package.json` (`engines.node`) and `.nvmrc`, and `"packageManager": "pnpm@10.33.2"`.
@@ -179,7 +181,7 @@ Tick the boxes as you go. A step is done when its "Pass when" holds.
 
 **Goal:** a YouTube URL gives the Telugu transcript with timestamps, plus the video's details.
 
-- [ ] `libs/shared/nestjs-utils`: a helper that starts an MCP server in Podman over stdio, through `@langchain/mcp-adapters`, and closes it after use. The browser step reuses it.
+- [ ] `libs/shared/nestjs-utils`: a helper that starts an MCP server in a container over stdio, with the CLI from `CONTAINER_CLI`, through `@langchain/mcp-adapters`, and closes it after use. The browser step reuses it.
 - [ ] `libs/capabilities/transcript`: make the calls listed under "Getting transcripts" in `docs/workflows.md`: languages, the timed transcript in Telugu page by page, and the video info. Parse the chapter times from the description.
 - [ ] Save to `videos` and `transcripts`. Serve repeat requests from the cache unless `refresh` is set.
 - [ ] Add the probe `POST /api/v1/probes/transcript` and wire the node into the graph.
@@ -274,7 +276,7 @@ Tick the boxes as you go. A step is done when its "Pass when" holds.
 
 **Goal:** when search and the reader can't answer, a browser can, safely.
 
-- [ ] `libs/capabilities/browser`: Playwright MCP (`mcr.microsoft.com/playwright/mcp`, headless Chromium, the only browser its image supports), started with `--isolated` through the Podman MCP helper.
+- [ ] `libs/capabilities/browser`: Playwright MCP (`mcr.microsoft.com/playwright/mcp`, headless Chromium, the only browser its image supports), started with `--isolated` through the container MCP helper.
 - [ ] A small agent, on the `browse` role, that gets only the reading tools (navigate, snapshot, click, back, wait) and a step budget. It is used only when search and the reader did not answer.
 - [ ] Our code checks every navigation against an allowlist of sites. Playwright MCP's own origin lists are not a security boundary, so they are only a second layer.
 - [ ] Saved sessions: build the option, but leave it off for every site, because none of the current sources both needs a login and allows automated use. To turn one on, the user logs in by hand once with `npx playwright codegen --save-storage=.auth/<site>.json <login page>`. The file is mounted read-only and passed with `--storage-state`.

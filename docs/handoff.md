@@ -24,34 +24,16 @@ Both are on `origin/phase-1`. `main` still holds only the initial documents (`e0
 
 Step 1 left: `POST /api/v1/runs` and `GET /api/v1/runs/:runId`, the workflow 1 graph in `libs/workflows/idea` with five stub steps (`transcript`, `split-ideas`, `quick-check`, `research`, `match-and-save`), one run at a time inside the API, and one Langfuse trace per run, with its ID saved on the run.
 
-## Open question: versions on the new machine
+## Versions and setup: settled on 27 Dec 2026
 
-The current versions were chosen only because the work PC has Node 22.24 and no admin rights (D33): Nx 23.3, NestJS 11.2 with `@nestjs/config` 4 (D34), TypeScript 6.0, pnpm 10.33.
+Work continues on the user's Mac (M1 Max, OrbStack) with the latest stable versions and TypeScript 6, upgraded in place on `phase-1` (D36). Follow `docs/setup.md` to set up a machine. Nothing in MongoDB or Langfuse moved with the repo.
 
-The user is considering a fresh start on the latest stable Nx and NestJS. That needs Node 24.9 or later, because NestJS 12 is ESM-only and Jest loads ES modules only from Node 24.9. Before changing anything, find out from the user:
-
-1. Which Node and pnpm the new machine has, and whether they may be upgraded there.
-2. Whether work will ever go back to the work PC. If it will, D33 and D34 still hold.
-3. Whether to upgrade `phase-1` in place or start again from `main`, carrying over the docs, `infra/` and the code worth keeping.
-
-If the versions change, update D33 and D34 in `docs/decisions.md`, "Work PC" in `docs/setup.md`, and the Step 0 notes in `docs/phase-1-poc.md`. Check each package's `engines` and peer ranges again; for `@langfuse/otel` and OpenTelemetry, see D35.
-
-## Setting up the new machine
-
-1. `git fetch origin`, then `git switch phase-1`.
-2. `pnpm install`.
-3. Copy `.env.example` to `.env`, and set at least `MONGODB_URI=mongodb://127.0.0.1:27017`.
-4. Podman: a machine must be running (`podman machine start`), and `podman compose version` must name a provider (`podman-compose` worked on the work PC).
-5. `pnpm infra:up` starts MongoDB.
-6. `pnpm langfuse:env` writes random secrets to `infra/langfuse/.env` and the matching `LANGFUSE_*` keys to `.env`. Then `pnpm langfuse:up`. The first start downloads about 3 GB of images. The UI is at http://localhost:3000; log in as `admin@lgw.local` with `LANGFUSE_INIT_USER_PASSWORD` from `infra/langfuse/.env`.
-7. `pnpm check`, then `pnpm dev`. The API listens on `http://127.0.0.1:3001/api/v1`.
-
-Nothing in MongoDB or Langfuse moves with the repo. The new machine starts with empty data, which is fine for Phase 1 so far.
+Still to bring over from the work PC before access ends: the AgentRouter wrapper (path in `docs/model-router.md`) and the API keys.
 
 ## Lessons from Steps 0 and 1
 
 - **Nx terminal UI:** it made `pnpm check` and `pnpm dev` look stuck for minutes on Windows. It is off in `nx.json` (`"tui": {"enabled": false}`). Set `NX_TUI=false` if it comes back.
-- **MongoDB driver under Jest:** on Node 22, the driver 7 can't load `os` through a dynamic `import()`, and MongoDB rejects the handshake with "Missing required sub-document 'driver'". `DbModule` passes `runtimeAdapters: { os }`. It may not be needed on Node 24.9 or later, so check before removing it.
+- **MongoDB driver under Jest:** on Node 22, the driver 7 can't load `os` through a dynamic `import()`, and MongoDB rejects the handshake with "Missing required sub-document 'driver'". `DbModule` passes `runtimeAdapters: { os }`. Removed with the upgrade to Node 26 and driver 8 (D36), where the tests pass without it.
 - **MongoDB stored `undefined` as `null`:** the client sets `ignoreUndefined: true`, or the zod schemas reject the read-back.
 - **Topology is closed:** if MongoDB was down when the API started, health stayed "down" after it came back. The health check calls `client.connect()` before `ping`.
 - **mongodb-memory-server:** its 10 s start timeout failed when suites ran in parallel. Tests use `startTestMongo()` from `@lgw/db/testing` (60 s).
@@ -63,4 +45,4 @@ Nothing in MongoDB or Langfuse moves with the repo. The new machine starts with 
 
 ## Next: Step 2, transcripts (C1)
 
-Read "Step 2" in `docs/phase-1-poc.md` and "Getting transcripts" in `docs/workflows.md` first. The transcript comes from the `docker.io/mcp/youtube-transcript` image, an MCP server over stdio that the code starts with Podman, kept behind one transcript module. Pull the image once by hand first. Ask the user before adding anything that downloads YouTube videos or captions in bulk.
+Read "Step 2" in `docs/phase-1-poc.md` and "Getting transcripts" in `docs/workflows.md` first. The transcript comes from the `docker.io/mcp/youtube-transcript` image, an MCP server over stdio that the code starts with the container CLI, kept behind one transcript module. Pull the image once by hand first. Ask the user before adding anything that downloads YouTube videos or captions in bulk.

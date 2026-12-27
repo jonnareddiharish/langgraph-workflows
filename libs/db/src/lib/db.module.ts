@@ -1,4 +1,3 @@
-import * as os from 'node:os';
 import {
   DynamicModule,
   Global,
@@ -56,9 +55,6 @@ export class DbModule implements OnApplicationShutdown {
               // Leave out fields that are undefined, instead of storing null: the zod schemas
               // accept a missing optional field but not a null one.
               ignoreUndefined: true,
-              // The driver loads `os` with a dynamic import() by default. Jest on Node 22 can't run
-              // that, and the handshake then lacks its client metadata, which MongoDB rejects.
-              runtimeAdapters: { os },
             }),
         },
         {
